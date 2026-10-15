@@ -1,5 +1,7 @@
 # uTPro SEO Audit for Umbraco
 
+**Documentation:** <https://docs.utpro.dev/uTPro.Feature.SEOAudit/>
+
 Site-wide SEO & content audit for **Umbraco 16, 17 and 18**. Crawls every Content and Media URL,
 checks for broken links/images/resources, and audits each page — producing a **composite SEO score**,
 a **health score**, prioritised **issues**, per-page details and **CSV export**, all in a dedicated
@@ -47,6 +49,7 @@ A recurring background job (auto-discovered by **uTPro Job Monitor**) crawls eve
 - **Broken links, images & resources** — `<a>`, `<img>`, stylesheets, scripts, fonts checked for a valid status code.
 - **Health score** per run + **Overview** of totals (pages, links, images, resources, broken, orphaned, duplicate).
 - **Composite SEO score** per page and **Avg SEO Score** across the run.
+- **AI-readiness sub-score** per page (robots.txt AI-bot rules, `llms.txt`, JSON-LD quality, authorship dates, FAQ/breadcrumb schema, external citations) with an **Avg AI Readiness** card on the run overview, its own column in the pages grid and the CSV export.
 - **Issues** grouped by category with severity, type and priority.
 - **Orphaned pages** (no internal link) and **duplicate content** (identical HTML hash) detection.
 - **Incremental scans** — unchanged pages (ETag / Last-Modified) are skipped; previous result is carried forward.

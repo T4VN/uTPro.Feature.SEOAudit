@@ -13,7 +13,7 @@
   "Tags": ["seo","seo audit","site audit","content audit","crawler","broken links","broken link checker","seo score","health score","accessibility","sitemap","carbon","orphaned pages","duplicate content","redirect","cloaking","developer tools","background job"],
   "LookingForContributors": true,
   "PackageType": "Package",
-  "DocumentationUrl": "https://github.com/T4VN/uTPro.Feature.SEOAudit",
+  "DocumentationUrl": "https://docs.utpro.dev/uTPro.Feature.SEOAudit/",
   "IssueTrackerUrl": "https://github.com/T4VN/uTPro.Feature.SEOAudit/issues",
   "Screenshots": [
     { "ImageUrl": "https://raw.githubusercontent.com/T4VN/uTPro.Feature.SEOAudit/refs/heads/main/Images/Screenshots/SiteScan.png", "Caption": "Site Audit - crawl every Content & Media URL and browse the report, health score, SEO score and issues" },
