@@ -2,18 +2,18 @@
 
 **Documentation:** <https://docs.utpro.dev/uTPro.Feature.SEOAudit/>
 
-Site-wide SEO & content audit for **Umbraco 16, 17 and 18**. Crawls every Content and Media URL,
-checks for broken links/images/resources, and audits each page — producing a **composite SEO score**,
+Site-wide SEO & content audit for **Umbraco 17 and 18** (`net10.0`). Crawls every Content and Media URL,
+checks for broken links/images/resources, and audits each page - producing a **composite SEO score**,
 a **health score**, prioritised **issues**, per-page details and **CSV export**, all in a dedicated
 backoffice section.
 
 [![NuGet](https://img.shields.io/nuget/v/uTPro.Feature.SEOAudit.svg)](https://www.nuget.org/packages/uTPro.Feature.SEOAudit)
 [![NuGet Downloads](https://img.shields.io/nuget/dt/uTPro.Feature.SEOAudit.svg)](https://www.nuget.org/packages/uTPro.Feature.SEOAudit)
 [![Umbraco Marketplace](https://img.shields.io/badge/Umbraco-Marketplace-blue)](https://marketplace.umbraco.com/package/utpro.feature.seoaudit)
-[![Umbraco 16+](https://img.shields.io/badge/Umbraco-16%2B-3544B1)](https://umbraco.com)
+[![Umbraco 17 & 18](https://img.shields.io/badge/Umbraco-17%20%26%2018-3544B1)](https://umbraco.com)
 [![License: Free (proprietary)](https://img.shields.io/badge/License-Free%20(proprietary)-green.svg)](LICENSE.txt)
 
-![uTPro SEO Audit — Site Audit view](https://raw.githubusercontent.com/T4VN/uTPro.Feature.SEOAudit/refs/heads/main/Images/Screenshots/SiteScan.png)
+![uTPro SEO Audit - Site Audit view](https://raw.githubusercontent.com/T4VN/uTPro.Feature.SEOAudit/refs/heads/main/Images/Screenshots/SiteScan.png)
 
 ## What it adds
 
@@ -22,7 +22,9 @@ this package when installed standalone) with:
 
 | Where | What |
 |---|---|
-| **Site Audit** dashboard | Full site crawl, health score, SEO score, issues, per-page detail modal, CSV export |
+| **Overview** dashboard | Full site crawl trigger, health score, avg SEO & AI-readiness scores, run comparison, issues summary, CSV export, printable HTML report |
+| **Content** dashboard | Audited Content URLs grid with scores, filters, and per-page detail modal |
+| **Media** dashboard | Audited Media URLs grid with status, size, and detail inspection |
 | **Error URLs** dashboard | Standing list of failing URLs with single or bulk re-scan |
 | Content/Media editors | **SEO Audit** tab per node (auto-scans on open, warns on issues) |
 
@@ -70,10 +72,15 @@ A recurring background job (auto-discovered by **uTPro Job Monitor**) crawls eve
 
 ### Built-in issue checks
 
-HTTP errors, server errors, broken links, broken resources, missing/too-long meta description,
-missing H1, missing H2, `nofollow`, `noindex`, canonicalised URLs, orphaned pages, thin content,
-duplicate content, images missing alt text, high carbon intensity, spam/hack keywords, cloaking,
-JavaScript errors, poor Core Web Vitals.
+HTTP errors (`HttpErrorIssue`), server errors (`ServerErrorIssue`), broken links (`BrokenLinksIssue`),
+broken resources (`BrokenResourcesIssue`), missing title (`MissingTitleIssue`), missing/too-long meta
+description (`MissingMetaDescriptionIssue`, `MetaDescriptionTooLongIssue`), missing H1 (`MissingH1Issue`),
+H1 count issues (`H1CountIssue`), missing H2 (`MissingH2Issue`), long redirect chains (`LongRedirectIssue`),
+`nofollow` (`NoFollowIssue`), `noindex` (`NoIndexIssue`), canonicalised URLs (`CanonicalisedIssue`),
+orphaned pages (`OrphanedIssue`), thin content (`ThinContentIssue`), duplicate content (`DuplicateContentIssue`),
+images missing alt text (`MissingAltIssue`), high carbon intensity (`CarbonIntensityIssue`),
+spam/hack keywords (`SpamIssue`), cloaking (`CloakingIssue`), JavaScript errors (`JsErrorIssue`),
+poor Core Web Vitals (`PoorCoreWebVitalsIssue`).
 
 ## Per-node SEO Audit tab
 
@@ -82,12 +89,17 @@ Adds a **SEO Audit** tab inside every **Content** and **Media** editor. Shown on
 automatically excluded). Opening a node auto-audits its URL(s) in the background and shows a footer
 warning when an issue is found.
 
-## Security
+## Security & Management API
 
-Backoffice-secured under `/umbraco/management/api/v1/utpro/url-scan`, requires Settings-section access.
+Backoffice endpoints are routed under `/umbraco/management/api/v1/utpro/url-scan` and require
+Settings-section access (`AuthorizationPolicies.SectionAccessSettings`), with one intentional exception:
+
+- `GET /umbraco/management/api/v1/utpro/url-scan/runs/{runId}/compare` (optional `?previousRunId=`) - compares a scan run against the previous run (or a specified run) and returns health score, SEO score, issue count, page count, and broken link deltas. Requires Settings-section access.
+- `GET /umbraco/management/api/v1/utpro/url-scan/runs/{runId}/report` - returns a standalone HTML report suitable for print-to-PDF. Marked `[AllowAnonymous]` so the report URL can be shared without backoffice credentials; all other endpoints require Settings-section access.
+
 Crawl fetches run behind the same SSRF guard as the URL Viewer (RFC-1918 / localhost / `.local`
 blocked, re-checked on every redirect hop). `SkipNodesWithoutTemplate = true` (default) prevents
-template-less nodes (folders, navigation-link containers, etc.) from being scanned — they have no
+template-less nodes (folders, navigation-link containers, etc.) from being scanned - they have no
 routable URL and would produce only false-positive 404s.
 
 ## Installation
@@ -131,7 +143,10 @@ Bind under `uTPro:Feature:SEOAudit` in `appsettings.json` (all keys optional —
         "IncludePatterns": [],
         "CollectCoreWebVitals": false,
         "PageSpeedApiKey": "",
-        "PageSpeedStrategy": "mobile"
+        "PageSpeedStrategy": "mobile",
+        "WebhookUrl": null,
+        "WebhookScoreThreshold": 80,
+        "WebhookSeoScoreThreshold": 70
       }
     }
   }
@@ -143,7 +158,7 @@ Bind under `uTPro:Feature:SEOAudit` in `appsettings.json` (all keys optional —
 | `Enabled` | `true` | Master switch for the recurring audit job. |
 | `Period` | `24:00:00` | How often the audit runs. |
 | `Delay` | `00:05:00` | Delay before the first run after startup. |
-| `MaxConcurrency` | `4` | Max concurrent HTTP fetches (clamped 1–20). |
+| `MaxConcurrency` | `4` | Max concurrent HTTP fetches (clamped 1-20). |
 | `ThrottleDelayMs` | `150` | Delay after each fetch (ms). |
 | `SkipCloakingCheck` | `true` | Skip bot-vs-Chrome comparison during bulk audits (faster). |
 | `AllowInternalHosts` | `false` | Relax SSRF guard for internal/dev sites. |
@@ -154,7 +169,7 @@ Bind under `uTPro:Feature:SEOAudit` in `appsettings.json` (all keys optional —
 | `CheckLinks` | `true` | Check link status codes. |
 | `CheckExternalLinks` | `true` | Also check external links. `false` to avoid any outbound requests. |
 | `CheckImages` | `true` | Check image URLs. |
-| `LinkCheckTimeoutSeconds` | `15` | Per-request timeout for link/image checks (clamped 1–60). |
+| `LinkCheckTimeoutSeconds` | `15` | Per-request timeout for link/image checks (clamped 1-60). |
 | `MaxLinkChecksPerRun` | `5000` | Safety cap on distinct URLs checked per run. |
 | `UseIncrementalScan` | `true` | Skip unchanged pages on scheduled runs. |
 | `UseSitemapDiscovery` | `true` | Discover additional URLs from `sitemap.xml`. |
@@ -164,6 +179,9 @@ Bind under `uTPro:Feature:SEOAudit` in `appsettings.json` (all keys optional —
 | `CollectCoreWebVitals` | `false` | Collect Core Web Vitals via PageSpeed Insights (requires API key). |
 | `PageSpeedApiKey` | `""` | Google PageSpeed Insights API key. |
 | `PageSpeedStrategy` | `mobile` | `mobile` or `desktop`. |
+| `WebhookUrl` | `null` | Webhook URL to POST a notification when scores drop below thresholds. Leave `null` or empty to disable. |
+| `WebhookScoreThreshold` | `80` | Health score threshold below which a webhook notification is sent. |
+| `WebhookSeoScoreThreshold` | `70` | Average SEO score threshold below which a webhook notification is also sent. |
 
 ## Extensibility
 
